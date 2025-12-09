@@ -1,0 +1,67 @@
+version: '3.8'
+services:
+  redis:
+    image: redis:7
+    restart: unless-stopped
+    volumes:
+      - redis_data:/data
+    networks:
+      - backend
+
+  selenium:
+    image: selenium/standalone-chrome:latest
+    restart: unless-stopped
+    ports:
+      - "4444:4444"
+      - "5900:5900" # Expose VNC port
+    shm_size: '2gb'
+    environment:
+      - SE_VNC_ENABLED=true
+      - SE_VNC_PASSWORD=secret
+    networks:
+      - backend
+
+  novnc:
+    image: theasp/novnc
+    restart: unless-stopped
+    ports:
+      - "6901:6901"
+    environment:
+      - VNC_HOST=selenium
+      - VNC_PORT=5900
+    depends_on:
+      - selenium
+    networks:
+      - backend
+
+  app:
+    build: .
+    restart: unless-stopped
+    environment:
+      - REDIS_URL=redis://redis:6379/0
+      - SELENIUM_URL=http://selenium:4444/wd/hub
+      - API_KEY=${API_KEY}
+    depends_on:
+      - redis
+      - selenium
+    networks:
+      - backend
+
+  nginx:
+    image: nginx:stable-alpine
+    restart: unless-stopped
+    volumes:
+      - ./nginx/default.conf:/etc/nginx/conf.d/default.conf:ro
+    ports:
+      - "80:80"
+    depends_on:
+      - app
+    networks:
+      - backend
+
+volumes:
+  redis_data:
+
+networks:
+  backend:
+    driver: bridge

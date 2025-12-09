@@ -1,0 +1,17 @@
+2025/12/03-14:46:00.432 24cc Creating DB C:\Users\luisc\Desktop\apiNroRegistroSanitario\sessions\cdp-s_65c7239b\Default\Session Storage since it was missing.
+2025/12/03-14:46:00.458 24cc Reusing MANIFEST C:\Users\luisc\Desktop\apiNroRegistroSanitario\sessions\cdp-s_65c7239b\Default\Session Storage/MANIFEST-000001
+2025/12/03-15:03:33.089 24cc Level-0 table #5: started
+2025/12/03-15:03:33.104 24cc Level-0 table #5: 61223 bytes OK
+2025/12/03-15:03:33.113 24cc Delete type=0 #3
+2025/12/03-15:19:33.082 2be8 Level-0 table #7: started
+2025/12/03-15:19:33.099 2be8 Level-0 table #7: 58193 bytes OK
+2025/12/03-15:19:33.107 2be8 Delete type=0 #4
+2025/12/03-15:35:33.073 2be8 Level-0 table #9: started
+2025/12/03-15:35:33.087 2be8 Level-0 table #9: 57739 bytes OK
+2025/12/03-15:35:33.102 2be8 Delete type=0 #6
+2025/12/03-15:51:33.101 2be8 Level-0 table #11: started
+2025/12/03-15:51:33.135 2be8 Level-0 table #11: 59619 bytes OK
+2025/12/03-15:51:33.151 2be8 Delete type=0 #8
+2025/12/03-16:07:33.089 2be8 Level-0 table #13: started
+2025/12/03-16:07:33.107 2be8 Level-0 table #13: 59700 bytes OK
+2025/12/03-16:07:33.115 2be8 Delete type=0 #10

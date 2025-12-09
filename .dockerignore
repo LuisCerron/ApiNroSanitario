@@ -1,0 +1,29 @@
+# Exclude local Chrome/selenium session data (can contain locked files)
+sessions/
+sessions/**
+
+# Python artifacts
+__pycache__/
+*.pyc
+*.pyo
+*.pyd
+
+# Virtual environments
+venv/
+.venv/
+env/
+
+# Git
+.git
+
+# Editor folders
+.vscode/
+.idea/
+
+# Docker files (not needed in build context)
+docker-compose*.yml
+
+# Logs and temp
+*.log
+tmp/
+temp/

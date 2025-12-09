@@ -1,0 +1,54 @@
+0:00:59 Tab1 FinishNav50
+0:00:59 Tab1 PageLoad
+0:01:04 Widget Closed: StatusBubble
+0:01:14 Tab1 StartNav51 #typed
+0:01:15 Tab1 FinishNav51
+0:01:16 Tab1 PageLoad
+0:01:16 Tab1 StartNav52 #reload
+0:01:17 Tab1 FinishNav52
+0:01:17 Tab1 PageLoad
+0:01:17 Tab1 StartNav53 #typed
+0:01:17 Tab1 FinishNav53
+0:01:18 Tab1 StartNav54 #google #renderer-script #auto_subframe
+0:01:18 Tab1 FinishNav54
+0:01:18 Tab1 StartNav55 #renderer-script #auto_subframe
+0:01:18 Tab1 FinishNav55
+0:01:18 Tab1 PageLoad
+0:01:18 Tab1 PageLoad #google
+0:01:18 Tab1 PageLoad
+0:01:18 Tab1 StartNav56 #renderer-script #auto_subframe
+0:01:18 Tab1 FinishNav56
+0:01:18 Tab1 PageLoad
+0:01:18 TextSelectionChanged
+0:01:18 TextSelectionChanged
+0:01:18 TextSelectionChanged
+0:01:18 TextSelectionChanged
+0:01:18 TextSelectionChanged
+0:01:18 TextSelectionChanged
+0:01:18 Tab1 StartNav57 #renderer-script #auto_subframe
+0:01:18 Tab1 FinishNav57
+0:01:18 Tab1 PageLoad
+0:54:10 Memory Pressure: Moderate
+0:54:20 Memory Pressure: Moderate
+0:55:50 Memory Pressure: Moderate
+0:56:00 Memory Pressure: Moderate
+0:56:10 Memory Pressure: Moderate
+0:56:20 Memory Pressure: Moderate
+0:56:30 Memory Pressure: Moderate
+0:58:20 Memory Pressure: Moderate
+1:01:19 Tab1 StartNav60 #google #renderer-script #auto_subframe
+1:01:20 Tab1 StartNav61 #renderer-script #auto_subframe
+1:01:20 Tab1 FinishNav61
+1:01:20 Tab1 PageLoad
+1:01:20 Tab1 FinishNav60
+1:01:20 Tab1 PageLoad #google
+1:01:21 Tab1 StartNav62 #renderer-script #auto_subframe
+1:01:21 Tab1 FinishNav62
+1:01:21 Tab1 PageLoad
+1:01:21 Tab1 StartNav63 #renderer-script #auto_subframe
+1:01:21 Tab1 FinishNav63
+1:01:21 Tab1 PageLoad
+1:21:46 Browser1 Close Tab1 at 0
+1:21:46 Widget Closed: BrowserWidget
+1:21:46 Widget Closed: BrowserWidget
+1:21:46 Shutdown

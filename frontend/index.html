@@ -1,0 +1,575 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>Scraper Admin UI</title>
+  <style>
+    body { font-family: system-ui, -apple-system, Segoe UI, Roboto, Arial; padding: 20px; max-width: 900px; }
+    label { display:block; margin-top:10px; }
+    input[type=text], input[type=number] { width: 100%; padding:8px; box-sizing: border-box; }
+    button { margin-top:8px; padding:8px 12px; }
+    pre { background:#111; color:#eee; padding:10px; max-height:400px; overflow:auto }
+    .grid { display:grid; grid-template-columns: 1fr 1fr; gap:16px }
+    .card { border:1px solid #ddd; padding:12px; border-radius:6px }
+    /* iframe crop helpers for showing middle horizontal third (fila 2) */
+    .iframe-crop-container { overflow: hidden; position: relative; }
+    .cropped-iframe { position: absolute; left: 0; border: none; }
+  </style>
+</head>
+<body>
+  <h1>Scraper Admin UI</h1>
+  <p>Interfaz simple para consumir los endpoints de la API.</p>
+
+  <label>API Base URL
+    <input id="apiUrl" type="text" value="http://127.0.0.1:5000" />
+  </label>
+  <label>API Key (si aplica)
+    <input id="apiKey" type="text" placeholder="Opcional" />
+  </label>
+
+  <div class="grid">
+    <div class="card">
+      <h3>Sessions</h3>
+      <button id="btnListSessions">Listar sesiones (admin)</button>
+      <div style="margin-top:8px">
+        <button id="btnCreateSession">Crear / Reusar sesión</button>
+        <label>Prefer reuse: <input id="preferReuse" type="checkbox" checked /></label>
+      </div>
+      <div style="margin-top:8px">
+        <label>Session ID para validar / invalidar:
+          <input id="sessionIdManual" type="text" placeholder="s_xxxxx" />
+        </label>
+        <button id="btnValidate">Marcar Validada</button>
+        <button id="btnInvalidate">Invalidar</button>
+      </div>
+      <h4>Salida</h4>
+      <pre id="outSessions">-</pre>
+    </div>
+
+    <div class="card">
+      <h3>Scrape</h3>
+      <label>Número (nro)
+        <input id="scrapeNro" type="text" placeholder="N21715" />
+      </label>
+      <label>Session ID (opcional)</label>
+      <input id="scrapeSessionId" type="text" placeholder="Dejar en blanco para pool reuse" />
+      <div>
+        <button id="btnScrape">Ejecutar Scrape</button>
+      </div>
+
+      <h4>Resultado</h4>
+      <pre id="outScrape">-</pre>
+    </div>
+  </div>
+
+  <div style="margin-top:16px" class="card">
+    <h3>Auto Search (flow interactivo)</h3>
+    <p>Ingresa un `nroRegistroSanitario`. Al buscar se intenta usar una sesión validada; si no existe, crea una sesión, abre la URL de noVNC y muestra un botón para confirmar que resolviste el CAPTCHA. Luego reintenta el scrape automáticamente.</p>
+    <label>Nro Registro
+      <input id="autoNro" type="text" placeholder="N21715" />
+    </label>
+    <div>
+      <button id="btnAutoSearch">Buscar</button>
+    </div>
+    <div style="margin-top:8px">
+      <strong>Session:</strong> <span id="autoSessionInfo">(ninguna)</span>
+      <button id="btnAutoValidate" style="margin-left:8px; display:none">Confirmé CAPTCHA</button>
+    </div>
+    <div id="embeddedVnc" style="display:none; margin-top:8px">
+      <div style="display:flex; gap:8px; align-items:center; margin-bottom:6px">
+        <button id="btnOpenVnc" style="margin-left:6px; display:none">Abrir VNC</button>
+        <button id="btnCloseVnc" style="margin-left:6px">Cerrar VNC</button>
+        <label style="margin-left:8px">Password noVNC (opcional)
+          <input id="vncPassword" type="text" placeholder="password" style="width:160px; margin-left:6px" />
+        </label>
+        <small style="margin-left:auto; opacity:0.8">Se muestra sólo la vista VNC integrada (sin URL completa)</small>
+      </div>
+      <div id="vncWrapper" style="width:560px; height:420px; overflow:hidden; border:1px solid #ccc; position:relative; cursor:grab;">
+        <iframe id="vncFrame" src="" style="width:1200px; height:800px; border:0; transform-origin:center center; transform:scale(1); position:absolute; left:0; top:0;"></iframe>
+      </div>
+    </div>
+    <h4>Salida</h4>
+    <pre id="outAuto">-</pre>
+  </div>
+
+  <div style="margin-top:16px" class="card">
+    <h3>Client Simulator (separate clients)</h3>
+    <p>Simula múltiples clientes que llaman a `/scrape`. Pega una lista de números (uno por línea).</p>
+    <label>Numeros (uno por línea)
+      <textarea id="simNros" rows="6" style="width:100%" placeholder="N21715\nNG0645\nNG5341"></textarea>
+    </label>
+    <label>Clientes concurrentes
+      <input id="simClients" type="number" value="3" min="1" style="width:100px" />
+    </label>
+    <label>Delay entre requests por cliente (segundos)
+      <input id="simDelay" type="number" value="6" min="0" style="width:100px" />
+    </label>
+    <label>Usar pool (sin session_id) <input id="simUsePool" type="checkbox" checked /></label>
+    <div>
+      <button id="btnSimStart">Start Simulation</button>
+      <button id="btnSimStop">Stop</button>
+    </div>
+    <h4>Salida</h4>
+    <pre id="outSim">-</pre>
+  </div>
+  </div>
+
+  <script>
+    function apiFetch(path, opts = {}){
+      const base = document.getElementById('apiUrl').value.trim();
+      const url = base.replace(/\/$/, '') + path;
+      opts.headers = opts.headers || {};
+      const key = document.getElementById('apiKey').value.trim();
+      if (key) opts.headers['X-API-Key'] = key;
+      return fetch(url, opts).then(async r => {
+        let text = await r.text();
+        try { return {ok: r.ok, status: r.status, json: JSON.parse(text)} } catch(e) { return {ok: r.ok, status: r.status, text} }
+      }).catch(e => ({ok:false, error: String(e)}));
+    }
+
+    document.getElementById('btnListSessions').onclick = async () => {
+      const res = await apiFetch('/admin/sessions');
+      if(res.ok && res.json === undefined){
+        // HTML
+        document.getElementById('outSessions').textContent = res.text || JSON.stringify(res, null, 2);
+      } else if(res.json){
+        document.getElementById('outSessions').textContent = JSON.stringify(res.json, null, 2);
+      } else {
+        document.getElementById('outSessions').textContent = JSON.stringify(res, null, 2);
+      }
+    }
+
+    document.getElementById('btnCreateSession').onclick = async () => {
+      const prefer = document.getElementById('preferReuse').checked;
+      const res = await apiFetch('/session/create', { method: 'POST', headers:{'Content-Type':'application/json'}, body: JSON.stringify({prefer_reuse: prefer}) });
+      document.getElementById('outSessions').textContent = JSON.stringify(res, null, 2);
+      if(res.json && res.json.vnc_url){
+        document.getElementById('outSessions').textContent += '\n\nOpen VNC: ' + res.json.vnc_url;
+      }
+    }
+
+    document.getElementById('btnValidate').onclick = async () => {
+      const sid = document.getElementById('sessionIdManual').value.trim();
+      if(!sid){ alert('Session ID required'); return }
+      const res = await apiFetch('/session/'+sid+'/validate', { method:'POST' });
+      document.getElementById('outSessions').textContent = JSON.stringify(res, null, 2);
+    }
+
+    document.getElementById('btnInvalidate').onclick = async () => {
+      const sid = document.getElementById('sessionIdManual').value.trim();
+      if(!sid){ alert('Session ID required'); return }
+      const res = await apiFetch('/session/'+sid+'/invalidate', { method:'POST' });
+      document.getElementById('outSessions').textContent = JSON.stringify(res, null, 2);
+    }
+
+    document.getElementById('btnScrape').onclick = async () => {
+      const nro = document.getElementById('scrapeNro').value.trim();
+      if(!nro){ alert('nro required'); return }
+      const sid = document.getElementById('scrapeSessionId').value.trim();
+      const body = { nro };
+      if(sid) body.session_id = sid;
+      const res = await apiFetch('/scrape', { method:'POST', headers:{'Content-Type':'application/json'}, body: JSON.stringify(body) });
+      document.getElementById('outScrape').textContent = JSON.stringify(res, null, 2);
+    }
+
+    // Client Simulator
+    let simRunning = false;
+    document.getElementById('btnSimStart').onclick = async () => {
+      if(simRunning) return;
+      simRunning = true;
+      document.getElementById('outSim').textContent = 'Starting...';
+      const txt = document.getElementById('simNros').value.trim();
+      if(!txt){ alert('Paste some numbers to simulate'); simRunning = false; return }
+      let nros = txt.split('\n').map(s=>s.trim()).filter(Boolean);
+      const clients = Math.max(1, parseInt(document.getElementById('simClients').value || '1'));
+      const delaySec = Math.max(0, parseFloat(document.getElementById('simDelay').value || '1'));
+      const usePool = document.getElementById('simUsePool').checked;
+      const out = document.getElementById('outSim');
+      out.textContent = '';
+
+      // Create a shared queue
+      const queue = nros.slice();
+      const results = [];
+      let stopped = false;
+
+      document.getElementById('btnSimStop').onclick = () => { stopped = true; simRunning = false; out.textContent += '\nStopped by user'; };
+
+      function popNext(){
+        return queue.length ? queue.shift() : null;
+      }
+
+      async function worker(id){
+        while(!stopped){
+          const item = popNext();
+          if(!item) break;
+          out.textContent += `Client ${id} -> ${item} ... `;
+          try{
+            const body = { nro: item };
+            if(!usePool){
+              // optional: allow putting a session id in the scrapeSessionId input
+              const sid = document.getElementById('scrapeSessionId').value.trim();
+              if(sid) body.session_id = sid;
+            }
+            const res = await apiFetch('/scrape', { method:'POST', headers:{'Content-Type':'application/json'}, body: JSON.stringify(body) });
+            out.textContent += `${res.status || ''} ` + (res.json ? JSON.stringify(res.json) : (res.text || JSON.stringify(res))) + '\n';
+            results.push({nro:item, res});
+          }catch(e){
+            out.textContent += `error ${e}\n`;
+          }
+          // delay
+          await new Promise(r => setTimeout(r, delaySec * 1000));
+        }
+      }
+
+      // start workers
+      const workers = [];
+      for(let i=0;i<clients;i++) workers.push(worker(i+1));
+      await Promise.all(workers);
+      simRunning = false;
+      out.textContent += '\nSimulation complete. Results count: ' + results.length;
+    };
+
+    // Auto Search flow: try scrape, if no validated session create one and open VNC, then validate and retry
+    document.getElementById('btnAutoSearch').onclick = async () => {
+      const nro = document.getElementById('autoNro').value.trim();
+      const out = document.getElementById('outAuto');
+      const sessionInfo = document.getElementById('autoSessionInfo');
+      const btnConfirm = document.getElementById('btnAutoValidate');
+      out.textContent = '';
+      sessionInfo.textContent = '(ninguna)';
+      btnConfirm.style.display = 'none';
+      if(!nro){ alert('nro required'); return }
+
+      out.textContent = 'Intentando scrapear usando una sesión validada...\n';
+      let res = await apiFetch('/scrape', { method:'POST', headers:{'Content-Type':'application/json'}, body: JSON.stringify({nro}) });
+      if(res.ok && res.json){
+        out.textContent += 'Resultado:\n' + JSON.stringify(res.json, null, 2);
+        return;
+      }
+
+      // If we reach here, no validated session or error -> create a new session and show vnc
+      out.textContent += 'No existe sesión validada (o error). Creando sesión...\n';
+      const createRes = await apiFetch('/session/create', { method:'POST', headers:{'Content-Type':'application/json'}, body: JSON.stringify({prefer_reuse:true}) });
+      if(!createRes.ok || !createRes.json){
+        out.textContent += 'Error creando sesión: ' + (createRes.text || JSON.stringify(createRes));
+        return;
+      }
+      const meta = createRes.json;
+      const sid = meta.session_id;
+      const vnc = meta.vnc_url;
+      sessionInfo.textContent = sid; // do not show full URL
+      out.textContent += 'Sesión creada: ' + sid + '\nAbriendo noVNC integrado...\n';
+      try{
+        // Show embedded VNC container but do NOT set src yet.
+        document.getElementById('embeddedVnc').style.display = 'block';
+        // show the 'Abrir VNC' button so user can enter password first
+        const btnOpen = document.getElementById('btnOpenVnc');
+        btnOpen.style.display = 'inline-block';
+        // store the vnc url on the button dataset for later
+        btnOpen.dataset.vnc = vnc;
+        // focus password input so user can type before opening
+        const pw = document.getElementById('vncPassword');
+        try{ pw.focus(); }catch(e){}
+      }catch(e){ /* ignore */ }
+
+      // Show confirm button so user can click after solving captcha
+      btnConfirm.style.display = 'inline-block';
+      btnConfirm.onclick = async () => {
+        out.textContent += 'Confirmando validación en el servidor...\n';
+        const v = await apiFetch('/session/'+sid+'/validate', { method:'POST' });
+        if(!v.ok || !v.json){
+          out.textContent += 'Validate failed: ' + (v.text || JSON.stringify(v)) + '\n';
+          return;
+        }
+        out.textContent += 'Sesión validada. Reintentando scrape...\n';
+        // reattempt scrape specifying the session id
+        const final = await apiFetch('/scrape', { method:'POST', headers:{'Content-Type':'application/json'}, body: JSON.stringify({nro, session_id: sid}) });
+        if(final.ok && final.json){
+          out.textContent += 'Resultado:\n' + JSON.stringify(final.json, null, 2);
+        } else {
+          out.textContent += 'Error en scrape: ' + (final.text || JSON.stringify(final));
+        }
+        btnConfirm.style.display = 'none';
+        // Keep the embedded VNC visible so user can review
+      };
+      // wire the Abrir VNC button to open iframe with optional password
+      const openBtn = document.getElementById('btnOpenVnc');
+      openBtn.onclick = function(){
+        const url = this.dataset.vnc;
+        if(!url) return;
+        try{ window.__openEmbeddedVnc(url); }catch(e){}
+        // hide open button after opening
+        this.style.display = 'none';
+      };
+    };
+
+    // Embedded VNC controls
+    document.getElementById('btnCloseVnc').addEventListener('click', function(){
+      const frame = document.getElementById('vncFrame');
+      const wrapper = document.getElementById('vncWrapper');
+      // clear src
+      frame.src = '';
+      // remove cropping classes/styles we may have added
+      try{
+        frame.classList.remove('cropped-iframe');
+        // restore iframe default size (original used in this UI)
+        frame.style.width = '1200px';
+        frame.style.height = '800px';
+        frame.style.top = '0';
+        frame.style.left = '0';
+        wrapper.classList.remove('iframe-crop-container');
+        // clear any inline width/height/overflow styles we set
+        wrapper.style.width = '';
+        wrapper.style.height = '';
+        wrapper.style.overflow = '';
+      }catch(e){}
+      document.getElementById('embeddedVnc').style.display = 'none';
+    });
+
+    // Panning / centering and password support for embedded VNC
+    (function(){
+      const wrapper = document.getElementById('vncWrapper');
+      const frame = document.getElementById('vncFrame');
+      const centerBtn = document.getElementById('btnCenterVnc');
+      const pwInput = document.getElementById('vncPassword');
+
+      // add smooth transitions for left/top movements
+      frame.style.transition = 'left 280ms ease, top 280ms ease';
+      // use top-left transform origin to make scaling/position calculations predictable
+      frame.style.transformOrigin = 'top left';
+
+      function clampTop(top, fh, wh){
+        const maxTop = 0;
+        const minTop = Math.min(0, wh - fh);
+        if(top > maxTop) return maxTop;
+        if(top < minTop) return minTop;
+        return top;
+      }
+
+      function centerFrame(focusPct){
+        // center the iframe inside the wrapper; focusPct shifts horizontal focus (0..100)
+        try{
+          const ww = wrapper.clientWidth;
+          const wh = wrapper.clientHeight;
+          const fw = frame.offsetWidth;
+          const fh = frame.offsetHeight;
+          // default focus at center (50)
+          const pct = (typeof focusPct === 'number' ? focusPct : 50) / 100;
+          // desired visible center point within iframe coordinates
+          const targetX = Math.floor(fw * pct);
+          const targetY = Math.floor(fh * 0.5);
+          // compute left/top so that targetX,targetY maps to wrapper center
+          let left = Math.floor((ww / 2) - targetX);
+          let top = Math.floor((wh / 2) - targetY);
+          // clamp left/top so we don't leave big blank gaps
+          // ensure we don't move frame too far right (left > 0)
+          const maxLeft = 0;
+          const minLeft = Math.min(0, ww - fw);
+          if(left > maxLeft) left = maxLeft;
+          if(left < minLeft) left = minLeft;
+          top = clampTop(top, fh, wh);
+          frame.style.left = left + 'px';
+          frame.style.top = top + 'px';
+        }catch(e){/*ignore*/}
+      }
+
+      function centerForEntry(){
+        // typical centered view for logging in / entering credentials
+        centerFrame(50);
+      }
+
+      function centerForCaptcha(){
+        // Shift view so the left-most area of the iframe is visible (captcha often sits left)
+        try{
+          const ww = wrapper.clientWidth;
+          const wh = wrapper.clientHeight;
+          const fw = frame.offsetWidth;
+          const fh = frame.offsetHeight;
+          // prefer aligning left edge to wrapper left (left = 0), but clamp if iframe smaller
+          let left = 0;
+          // If iframe is narrower than wrapper, center it instead of leaving gap
+          if(fw < ww) left = Math.floor((ww - fw) / 2);
+          // vertically center (but clamp)
+          let top = Math.floor((wh / 2) - (fh * 0.5));
+          top = clampTop(top, fh, wh);
+          frame.style.left = left + 'px';
+          frame.style.top = top + 'px';
+        }catch(e){/*ignore*/}
+      }
+
+      // toolbar buttons removed; only Open/Close VNC and password remain
+
+      
+
+      // drag-to-pan
+      let dragging = false;
+      let startX=0, startY=0, startLeft=0, startTop=0;
+      wrapper.addEventListener('mousedown', function(e){
+        dragging = true; wrapper.style.cursor='grabbing';
+        startX = e.clientX; startY = e.clientY;
+        startLeft = parseInt(frame.style.left||0,10);
+        startTop = parseInt(frame.style.top||0,10);
+        e.preventDefault();
+      });
+      window.addEventListener('mousemove', function(e){
+        if(!dragging) return;
+        const dx = e.clientX - startX; const dy = e.clientY - startY;
+        frame.style.left = (startLeft + dx) + 'px';
+        frame.style.top = (startTop + dy) + 'px';
+      });
+      window.addEventListener('mouseup', function(){ if(dragging){ dragging=false; wrapper.style.cursor='grab'; } });
+
+      // when setting src, optionally append password param
+      const originalSetSrc = function(url){
+        let final = url;
+        try{
+          const pw = (pwInput && pwInput.value) ? pwInput.value.trim() : '';
+          if(pw){
+            final += (final.indexOf('?')===-1? '?':'&') + 'password=' + encodeURIComponent(pw);
+          }
+        }catch(e){}
+
+        // apply cropping to show the middle horizontal third (fila 2) when opening
+        try{
+          // read real client resolution in px
+          const vh = window.innerHeight || document.documentElement.clientHeight;
+          const vw = window.innerWidth || document.documentElement.clientWidth;
+          const oneThirdPx = Math.round(vh / 3);
+
+          // add crop container class and set exact pixel height for the visible row
+          wrapper.classList.add('iframe-crop-container');
+          wrapper.style.height = oneThirdPx + 'px';
+          wrapper.style.overflow = 'hidden';
+
+          // make iframe behave as 'cropped-iframe' sized by pixels so noVNC thinks it's fullscreen
+          frame.classList.add('cropped-iframe');
+          frame.style.width = vw + 'px';
+          frame.style.height = vh + 'px';
+
+          // slightly zoom out to 'alejar la vista' so the page appears a bit farther
+          const zoomOut = 0.75; // 75% (more alejado)
+          frame.style.transformOrigin = 'top left';
+          frame.style.transform = `scale(${zoomOut})`;
+
+          // when scaling, shift top by oneThird * scale so the middle row is visible
+          frame.style.top = (-Math.round(oneThirdPx * zoomOut)) + 'px';
+
+          // center horizontally inside wrapper (account for scaling)
+          const scaledWidth = Math.round(vw * zoomOut);
+          const leftPx = Math.round((wrapper.clientWidth - scaledWidth) / 2);
+          frame.style.left = (isFinite(leftPx) ? leftPx : 0) + 'px';
+
+          // avoid internal scrollbar in iframe
+          try{ frame.setAttribute('scrolling', 'no'); }catch(e){}
+        }catch(e){}
+
+        frame.src = final;
+        // after setting src, run a short centering pass inside the cropped view
+        frame.onload = function(){ setTimeout(function(){
+          try{ centerForEntry(); }catch(e){}
+        }, 300); };
+      };
+
+      // Show central third horizontally using client-pixel crop and slight zoom-out
+      function showCenterThird(){
+        try{
+          const vh = window.innerHeight || document.documentElement.clientHeight;
+          const vw = window.innerWidth || document.documentElement.clientWidth;
+          const oneThirdWidth = Math.round(vw / 3);
+
+          // configure wrapper to show one vertical third (in px)
+          wrapper.classList.add('iframe-crop-container');
+          wrapper.style.width = oneThirdWidth + 'px';
+          wrapper.style.overflow = 'hidden';
+
+          // size iframe to viewport px so noVNC thinks it's fullscreen
+          frame.classList.add('cropped-iframe');
+          frame.style.width = vw + 'px';
+          frame.style.height = vh + 'px';
+
+          // slight zoom-out so the page appears a bit farther
+          const zoomOut = 0.75;
+          frame.style.transformOrigin = 'top left';
+          frame.style.transform = `scale(${zoomOut})`;
+
+          // shift left by oneThird * scale so the center vertical third becomes visible
+          frame.style.left = (-Math.round(oneThirdWidth * zoomOut)) + 'px';
+          frame.style.top = '0';
+          try{ frame.setAttribute('scrolling', 'no'); }catch(e){}
+        }catch(e){/*ignore*/}
+      }
+
+      // showCenterThird will be called automatically on iframe load; button removed
+
+      // Show middle horizontal third (divide page into 3 horizontal rows; show row 2)
+      // This keeps scale=1 but recent cropping is horizontal-focused. We provide
+      // a no-zoom variant in showMiddleRowNoZoom(); keep this as a fallback.
+      function showMiddleRowThird(){
+        try{
+          // if the wrapper was modified for vertical crop, clear it
+          wrapper.classList.remove('iframe-crop-container');
+          frame.classList.remove('cropped-iframe');
+          // attempt to vertically align the middle third inside the wrapper
+          const rawFh = frame.offsetHeight;
+          if(rawFh <= 0) return;
+          const middleStart = rawFh / 3;
+          const middleHeight = rawFh / 3;
+          // compute top so middle third is vertically centered
+          const wh = wrapper.clientHeight;
+          let top = Math.round((wh / 2) - (middleStart + middleHeight / 2));
+          const minTop = Math.min(0, wh - rawFh);
+          const maxTop = 0;
+          if(top > maxTop) top = maxTop;
+          if(top < minTop) top = minTop;
+          frame.style.top = top + 'px';
+        }catch(e){}
+      }
+
+      // showMiddleRowThird kept as fallback, button removed
+
+      // Show middle row without zoom: position iframe so the middle third is visible, keep scale=1
+      function showMiddleRowNoZoom(){
+        try{
+          const ww = wrapper.clientWidth;
+          const wh = wrapper.clientHeight;
+          const rawFw = frame.offsetWidth; // unscaled
+          const rawFh = frame.offsetHeight;
+          if(rawFh <= 0 || rawFw <= 0) return;
+          // ensure no scaling
+          frame.style.transform = 'scale(1)';
+          // compute top so the middle third appears fully inside the wrapper
+          // middle third vertical region starts at rawFh/3 and ends at 2*rawFh/3
+          // we will align the middle third to the vertical center of the wrapper if possible
+          const middleStart = rawFh / 3;
+          const middleEnd = 2 * rawFh / 3;
+          const middleHeight = middleEnd - middleStart;
+          // desired top so that the middle third is vertically centered within wrapper
+          let top = Math.round((wh / 2) - (middleStart + middleHeight / 2));
+          // clamp top so we don't expose blank space
+          const minTop = Math.min(0, wh - rawFh);
+          const maxTop = 0;
+          if(top > maxTop) top = maxTop;
+          if(top < minTop) top = minTop;
+          // horizontally, keep the iframe unscaled and try to show full width by centering
+          let left = Math.round((ww - rawFw) / 2);
+          const minLeft = Math.min(0, ww - rawFw);
+          const maxLeft = 0;
+          if(left > maxLeft) left = maxLeft;
+          if(left < minLeft) left = minLeft;
+          frame.style.left = left + 'px';
+          frame.style.top = top + 'px';
+        }catch(e){/*ignore*/}
+      }
+
+      // showMiddleRowNoZoom kept as fallback, button removed
+
+      // expose helper for other code to call when opening vnc
+      window.__openEmbeddedVnc = function(url){ originalSetSrc(url); document.getElementById('embeddedVnc').style.display='block'; };
+
+      // focus iframe on click so keyboard input is directed there (may require user gesture)
+      wrapper.addEventListener('click', function(){ try{ frame.contentWindow && frame.contentWindow.focus && frame.contentWindow.focus(); }catch(e){} });
+    })();
+  </script>
+</body>
+</html>

@@ -1,0 +1,129 @@
+[
+  {
+    "nro": "N21715",
+    "result": {
+      "count": 1,
+      "nro": "N21715",
+      "resultados": [
+        {
+          "categoria_titular": "LABORATORIO",
+          "clasificacion": "B03BB01 Ácido fólico",
+          "composicion": "POR TABLETA - ACIDO FOLICO 0.500000 mg",
+          "condicion_venta": "Con receta médica",
+          "exp_formula": "POR TABLETA",
+          "fabricante": "INSTITUTO QUIMIOTERAPICO S.A.",
+          "fecha_vencimiento": "",
+          "forma_farmaceutica": "TABLETA",
+          "liberacion": "INMEDIATA",
+          "nombre_producto": "A-FOLIC 0,5mg",
+          "presentacion": "Caja de cartón x 10, 20, 30, 50, 100, 200, 500 y 1000 tabletas en empaque blister de aluminio-PVC ámbar.,",
+          "procedencia": "PERU",
+          "rs": "",
+          "rs_anterior": "",
+          "rubro": "MEDICAMENTO DE MARCA",
+          "situacion": "",
+          "titular": "INSTITUTO QUIMIOTERAPICO S.A.",
+          "vias_administracion": "ORAL"
+        }
+      ]
+    }
+  },
+  {
+    "nro": "NG0645",
+    "result": {
+      "count": 2,
+      "nro": "NG0645",
+      "resultados": [
+        {
+          "categoria_titular": "LABORATORIO",
+          "clasificacion": "J05AB01 Aciclovir",
+          "composicion": "POR TABLETA - ACICLOVIR 800.000000 mg",
+          "condicion_venta": "Con receta médica",
+          "exp_formula": "POR TABLETA",
+          "fabricante": "FARMINDUSTRIA S.A.",
+          "fecha_vencimiento": "",
+          "forma_farmaceutica": "TABLETA",
+          "liberacion": "INMEDIATA",
+          "nombre_producto": "ACICLOVIR 800 mg",
+          "presentacion": "caja de cartulina x 10 tabletas en blister de PVC ámbar/Aluminio.",
+          "procedencia": "PERU",
+          "rs": "",
+          "rs_anterior": "",
+          "rubro": "ESPECIALIDAD FARMACEUTICA",
+          "situacion": "",
+          "titular": "FARMINDUSTRIA S.A.",
+          "vias_administracion": "ORAL"
+        },
+        {
+          "categoria_titular": "LABORATORIO",
+          "clasificacion": "J05AB01 Aciclovir",
+          "composicion": "POR TABLETA - ACICLOVIR 800.000000 mg",
+          "condicion_venta": "Con receta médica",
+          "exp_formula": "POR TABLETA",
+          "fabricante": "FARMINDUSTRIA S.A.",
+          "fecha_vencimiento": "",
+          "forma_farmaceutica": "TABLETA",
+          "liberacion": "INMEDIATA",
+          "nombre_producto": "ACICLOVIR 800 mg",
+          "presentacion": "caja de cartulina x 10 tabletas en blister de PVC ámbar/Aluminio.",
+          "procedencia": "PERU",
+          "rs": "",
+          "rs_anterior": "",
+          "rubro": "MEDICAMENTO GENERICO",
+          "situacion": "",
+          "titular": "FARMINDUSTRIA S.A.",
+          "vias_administracion": "ORAL"
+        }
+      ]
+    }
+  },
+  {
+    "nro": "NG5341",
+    "result": {
+      "count": 2,
+      "nro": "NG5341",
+      "resultados": [
+        {
+          "categoria_titular": "LABORATORIO",
+          "clasificacion": "B03BB01 Ácido fólico",
+          "composicion": "POR TABLETA -",
+          "condicion_venta": "Con receta médica",
+          "exp_formula": "POR TABLETA",
+          "fabricante": "FARMINDUSTRIA S.A.",
+          "fecha_vencimiento": "",
+          "forma_farmaceutica": "TABLETA",
+          "liberacion": "INMEDIATA",
+          "nombre_producto": "ACIDO FOLICO 0.5 mg",
+          "presentacion": "Caja de cartulina x 30 tabletas en blister de PVC ámbar y Aluminio.",
+          "procedencia": "PERU",
+          "rs": "",
+          "rs_anterior": "",
+          "rubro": "ESPECIALIDAD FARMACEUTICA",
+          "situacion": "",
+          "titular": "FARMINDUSTRIA S.A.",
+          "vias_administracion": ""
+        },
+        {
+          "categoria_titular": "LABORATORIO",
+          "clasificacion": "B03BB01 Ácido fólico",
+          "composicion": "POR TABLETA -",
+          "condicion_venta": "Con receta médica",
+          "exp_formula": "POR TABLETA",
+          "fabricante": "FARMINDUSTRIA S.A.",
+          "fecha_vencimiento": "",
+          "forma_farmaceutica": "TABLETA",
+          "liberacion": "INMEDIATA",
+          "nombre_producto": "ACIDO FOLICO 0.5 mg",
+          "presentacion": "Caja de cartulina x 30 tabletas en blister de Aluminio/PVC ámbar.",
+          "procedencia": "PERU",
+          "rs": "",
+          "rs_anterior": "",
+          "rubro": "MEDICAMENTO GENERICO",
+          "situacion": "",
+          "titular": "FARMINDUSTRIA S.A.",
+          "vias_administracion": ""
+        }
+      ]
+    }
+  }
+]

@@ -1,0 +1,5 @@
+2025/12/03-14:45:57.705 24cc Creating DB C:\Users\luisc\Desktop\apiNroRegistroSanitario\sessions\cdp-s_65c7239b\Default\Local Storage\leveldb since it was missing.
+2025/12/03-14:45:57.758 24cc Reusing MANIFEST C:\Users\luisc\Desktop\apiNroRegistroSanitario\sessions\cdp-s_65c7239b\Default\Local Storage\leveldb/MANIFEST-000001
+2025/12/03-16:05:33.083 2be8 Level-0 table #5: started
+2025/12/03-16:05:33.099 2be8 Level-0 table #5: 23389 bytes OK
+2025/12/03-16:05:33.105 2be8 Delete type=0 #3
