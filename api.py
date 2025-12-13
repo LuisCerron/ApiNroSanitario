@@ -618,5 +618,59 @@ def admin_sessions():
 """
     return html, 200, {'Content-Type': 'text/html; charset=utf-8'}
 
+@app.route('/admin/sessions/reset', methods=['POST'])
+def reset_all_sessions():
+    """Invalidate and remove all sessions and related keys from storage (Redis or in-memory).
+
+    This endpoint will attempt to gracefully quit any active WebDriver instances
+    and remove `session:*`, `cookies:*` and `lock:session:*` keys from Redis.
+    It is protected by the existing `require_api_key` middleware (when `API_KEY` is set).
+    """
+    deleted = []
+    errors = []
+    try:
+        # First, attempt to invalidate sessions via session_manager API
+        sessions = session_manager.list_sessions()
+        for meta in sessions:
+            try:
+                sid = meta.get('session_id')
+                if sid:
+                    session_manager.invalidate_session(sid)
+                    deleted.append(sid)
+            except Exception as e:
+                errors.append({'session_id': meta.get('session_id'), 'error': str(e)})
+
+        # Then, try to remove any lingering keys directly from Redis (non-destructive patterns)
+        try:
+            r = session_manager.get_redis_client()
+            if r:
+                for pattern in ('session:*', 'cookies:*', 'lock:session:*'):
+                    try:
+                        for k in r.scan_iter(match=pattern):
+                            try:
+                                r.delete(k)
+                            except Exception:
+                                pass
+                    except Exception:
+                        # continue with other patterns
+                        pass
+            else:
+                # Fallback: clear in-memory store entries
+                try:
+                    # access the in-memory store in session_manager
+                    keys = [k for k in list(getattr(session_manager, '_IN_MEMORY_STORE', {}).keys()) if k.startswith(('session:', 'cookies:', 'lock:'))]
+                    for k in keys:
+                        try:
+                            session_manager._IN_MEMORY_STORE.pop(k, None)
+                        except Exception:
+                            pass
+                except Exception:
+                    pass
+        except Exception as e:
+            errors.append({'redis_cleanup': str(e)})
+
+        return jsonify({'deleted_sessions': len(deleted), 'sessions': deleted, 'errors': errors}), 200
+    except Exception as e:
+        return jsonify({'error': str(e)}), 500
 if __name__ == '__main__':
     app.run(host='0.0.0.0', port=5000, debug=False)

@@ -37,6 +37,9 @@
         <label>Prefer reuse: <input id="preferReuse" type="checkbox" checked /></label>
       </div>
       <div style="margin-top:8px">
+        <button id="btnResetSessions" style="background:#c33;color:#fff">Resetear todas las sesiones (admin)</button>
+      </div>
+      <div style="margin-top:8px">
         <label>Session ID para validar / invalidar:
           <input id="sessionIdManual" type="text" placeholder="s_xxxxx" />
         </label>
@@ -147,6 +150,14 @@
       if(res.json && res.json.vnc_url){
         document.getElementById('outSessions').textContent += '\n\nOpen VNC: ' + res.json.vnc_url;
       }
+    }
+
+    document.getElementById('btnResetSessions').onclick = async () => {
+      if(!confirm('¿Seguro que quieres resetear y eliminar todas las sesiones? Esta acción cerrará navegadores activos y eliminará datos en Redis.')) return;
+      const out = document.getElementById('outSessions');
+      out.textContent = 'Resetting sessions...';
+      const res = await apiFetch('/admin/sessions/reset', { method: 'POST' });
+      out.textContent = JSON.stringify(res, null, 2);
     }
 
     document.getElementById('btnValidate').onclick = async () => {
